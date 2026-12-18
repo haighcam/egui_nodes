@@ -44,6 +44,7 @@
 //! ```
 
 use derivative::Derivative;
+use egui::UiBuilder;
 use std::collections::HashMap;
 
 mod link;
@@ -160,15 +161,20 @@ impl Context {
 
         {
             ui.set_min_size(self.canvas_rect_screen_space.size());
-            let mut ui = ui.child_ui(
-                self.canvas_rect_screen_space,
-                egui::Layout::top_down(egui::Align::Center),
-            );
+
+            let child_builder: UiBuilder = UiBuilder::default()
+                .max_rect(self.canvas_rect_screen_space)
+                .layout(egui::Layout::top_down(egui::Align::Center));
+
+            let mut ui = ui.new_child(child_builder);
             {
                 let ui = &mut ui;
-                ui.set_clip_rect(
-                    self.canvas_rect_screen_space.intersect(ui.ctx().input().screen_rect()),
-                );
+
+                ui.ctx().input(|i| {
+                    let rect = i.raw.screen_rect;
+                });
+
+                ui.set_clip_rect(self.canvas_rect_screen_space.intersect(rect));
                 ui.painter().rect_filled(
                     self.canvas_rect_screen_space,
                     0.0,
@@ -196,11 +202,10 @@ impl Context {
             }
             let response = ui.interact(
                 self.canvas_rect_screen_space,
-                ui.id().with("Input"),
+                ui.scope_id().with("Input"),
                 egui::Sense::click_and_drag(),
             );
             {
-                let io = ui.ctx().input();
                 let mouse_pos = if let Some(mouse_pos) = response.hover_pos() {
                     self.mouse_in_canvas = true;
                     mouse_pos
@@ -210,22 +215,37 @@ impl Context {
                 };
                 self.mouse_delta = mouse_pos - self.mouse_pos;
                 self.mouse_pos = mouse_pos;
-                let left_mouse_clicked = io.pointer.button_down(egui::PointerButton::Primary);
+
+                // This shit is evil style
+                let left_mouse_clicked =
+                    ui.ctx().input(|i| i.pointer.button_down(egui::PointerButton::Primary));
+
                 self.left_mouse_released =
                     (self.left_mouse_clicked || self.left_mouse_dragging) && !left_mouse_clicked;
+
                 self.left_mouse_dragging =
                     (self.left_mouse_clicked || self.left_mouse_dragging) && left_mouse_clicked;
+
                 self.left_mouse_clicked =
                     left_mouse_clicked && !(self.left_mouse_clicked || self.left_mouse_dragging);
 
-                let alt_mouse_clicked = self.io.emulate_three_button_mouse.is_active(&io.modifiers)
-                    || self.io.alt_mouse_button.map_or(false, |x| io.pointer.button_down(x));
+                let real_alt_click = ui.ctx().input(|i| i.modifiers);
+
+                let alt_mouse_clicked =
+                    self.io.emulate_three_button_mouse.is_active(&real_alt_click)
+                        || self
+                            .io
+                            .alt_mouse_button
+                            .map_or(false, |x| ui.ctx().input(|i| i.pointer.button_down(x)));
+
                 self.alt_mouse_dragging =
                     (self.alt_mouse_clicked || self.alt_mouse_dragging) && alt_mouse_clicked;
+
                 self.alt_mouse_clicked =
                     alt_mouse_clicked && !(self.alt_mouse_clicked || self.alt_mouse_dragging);
+
                 self.link_detatch_with_modifier_click =
-                    self.io.link_detatch_with_modifier_click.is_active(&io.modifiers);
+                    self.io.link_detatch_with_modifier_click.is_active(&real_alt_click);
             }
             {
                 let ui = &mut ui;
@@ -268,6 +288,7 @@ impl Context {
                 self.canvas_rect_screen_space,
                 0.0,
                 (1.0, self.style.colors[ColorStyle::GridLine as usize]),
+                egui::StrokeKind::Middle,
             );
             response
         }
@@ -510,8 +531,11 @@ impl Context {
         let node_size = node.size;
         let title_space = node.layout_style.padding.y;
 
-        let response = ui.allocate_ui_at_rect(
-            egui::Rect::from_min_size(self.grid_space_to_screen_space(node_origin), node_size),
+        let widget_rect =
+            egui::Rect::from_min_size(self.grid_space_to_screen_space(node_origin), node_size);
+
+        let response = ui.allocate_ui(
+            egui::Vec2::new(widget_rect.width(), widget_rect.height()),
             |ui| {
                 let mut title_info = None;
                 if let Some(title) = title {
@@ -859,6 +883,7 @@ impl Context {
                     node.rect,
                     node.layout_style.corner_rounding,
                     (node.layout_style.border_thickness, node.color_style.outline),
+                    egui::StrokeKind::Middle,
                 ),
             );
         }
@@ -1046,7 +1071,13 @@ impl Context {
                 let box_selector_color = self.style.colors[ColorStyle::BoxSelector as usize];
                 let box_selector_outline =
                     self.style.colors[ColorStyle::BoxSelectorOutline as usize];
-                ui.painter().rect(rect, 0.0, box_selector_color, (1.0, box_selector_outline));
+                ui.painter().rect(
+                    rect,
+                    0.0,
+                    box_selector_color,
+                    (1.0, box_selector_outline),
+                    egui::StrokeKind::Middle,
+                );
 
                 if self.left_mouse_released {
                     let mut idxs = Vec::with_capacity(self.selected_node_indices.len());

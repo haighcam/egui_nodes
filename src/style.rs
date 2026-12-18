@@ -254,13 +254,13 @@ impl Style {
             ),
             PinShape::Quad => painter.set(
                 shape,
-                egui::Shape::rect_stroke(
+                egui::Shape::rect_filled(
                     egui::Rect::from_center_size(
                         pin_pos,
                         [self.pin_quad_side_length / 2.0; 2].into(),
                     ),
                     0.0,
-                    (self.pin_line_thickness, pin_color),
+                    pin_color,
                 ),
             ),
             PinShape::QuadFilled => painter.set(
@@ -305,7 +305,7 @@ impl Style {
                             pin_pos + (left_offset, -verticacl_offset).into(),
                         ],
                         pin_color,
-                        egui::Stroke::none(),
+                        egui::Stroke::NONE,
                     ),
                 )
             }
