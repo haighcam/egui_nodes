@@ -1359,11 +1359,11 @@ impl StyleElement {
 #[derivative(Default)]
 pub struct IO {
     /// The Modfier that needs to pressed to pan the editor
-    #[derivative(Default(value = "Modifiers::Alt"))]
+    #[derivative(Default(value = "Modifiers::None"))]
     pub emulate_three_button_mouse: Modifiers,
 
     // The Modifier that needs to be pressed to detatch a link instead of creating a new one
-    #[derivative(Default(value = "Modifiers::Crtl"))]
+    #[derivative(Default(value = "Modifiers::None"))]
     pub link_detatch_with_modifier_click: Modifiers,
 
     // The mouse button that pans the editor. Should probably not be set to Primary.
