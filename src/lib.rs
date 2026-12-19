@@ -200,6 +200,7 @@ impl Context {
                     }
                 }
             }
+
             let response = ui.interact(
                 self.canvas_rect_screen_space,
                 ui.scope_id().with("Input"),
@@ -284,12 +285,14 @@ impl Context {
                 self.pins.update();
                 self.links.update();
             }
+
             ui.painter().rect_stroke(
                 self.canvas_rect_screen_space,
                 0.0,
                 (1.0, self.style.colors[ColorStyle::GridLine as usize]),
                 egui::StrokeKind::Middle,
             );
+
             response
         }
     }
@@ -534,7 +537,7 @@ impl Context {
         let widget_rect =
             egui::Rect::from_min_size(self.grid_space_to_screen_space(node_origin), node_size);
 
-        let response_rect = ui.allocate_rect(widget_rect, egui::Sense::DRAG);
+        let response_rect = ui.allocate_rect(widget_rect, egui::Sense::HOVER);
         let mut rect_ui = ui.new_child(egui::UiBuilder::new().max_rect(response_rect.rect));
 
         let mut title_info = None;
@@ -567,7 +570,7 @@ impl Context {
 
         node.rect = response_rect.rect.expand2(node.layout_style.padding);
 
-        if response_rect.hovered() {
+        if rect_ui.response().container_hovered() {
             self.node_indices_overlapping_with_mouse.push(idx);
         }
     }

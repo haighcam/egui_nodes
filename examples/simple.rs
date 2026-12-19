@@ -43,9 +43,6 @@ pub fn example_graph(ctx: &mut Context, links: &mut Vec<(usize, usize)>, ui: &mu
             .with_input_attribute(5, Default::default(), |ui| ui.label("Input")),
     ];
 
-    ctx.set_node_draggable(nodes[0].id(), true);
-    // ctx.set_node_draggable(nodes[1].id(), true);
-
     ctx.show(
         nodes,
         links.iter().enumerate().map(|(i, (start, end))| (i, *start, *end, LinkArgs::default())),
@@ -79,11 +76,6 @@ impl eframe::App for MyApp {
             example_graph(&mut self.ctx, &mut self.links, ui);
         });
     }
-
-    // fn update(&mut self, ctx: &egui::CtxRef, frame: &epi::Frame) {
-    //     // Resize the native window to be just the size we need it to be:
-    //     frame.set_window_size(ctx.used_size());
-    // }
 }
 
 fn main() {
