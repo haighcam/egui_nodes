@@ -534,36 +534,40 @@ impl Context {
         let widget_rect =
             egui::Rect::from_min_size(self.grid_space_to_screen_space(node_origin), node_size);
 
-        let response = ui.allocate_ui(
-            egui::Vec2::new(widget_rect.width(), widget_rect.height()),
-            |ui| {
-                let mut title_info = None;
-                if let Some(title) = title {
-                    let titlebar_shape = ui.painter().add(egui::Shape::Noop);
-                    let response = ui.allocate_ui(ui.available_size(), title);
-                    let title_bar_content_rect = response.response.rect;
-                    title_info.replace((titlebar_shape, title_bar_content_rect));
-                    ui.add_space(title_space);
-                }
-                let outline_shape = ui.painter().add(egui::Shape::Noop);
-                for (id, kind, args, attribute) in attributes {
-                    let response = ui.allocate_ui(ui.available_size(), attribute);
-                    let shape = ui.painter().add(egui::Shape::Noop);
-                    let response = response.response.union(response.inner);
-                    self.add_attribute(id, kind, args, response, idx, shape);
-                }
-                (title_info, outline_shape)
-            },
-        );
+        let response_rect = ui.allocate_rect(widget_rect, egui::Sense::DRAG);
+        let mut rect_ui = ui.new_child(egui::UiBuilder::new().max_rect(response_rect.rect));
+
+        let mut title_info = None;
+
+        if let Some(title) = title {
+            let titlebar_shape = rect_ui.painter().add(egui::Shape::Noop);
+            let response = rect_ui.allocate_ui(rect_ui.available_size(), title);
+            let title_bar_content_rect = response.response.rect;
+            title_info.replace((titlebar_shape, title_bar_content_rect));
+            rect_ui.add_space(title_space);
+        }
+
+        let outline_shape = rect_ui.painter().add(egui::Shape::Noop);
+
+        for (id, kind, args, attribute) in attributes {
+            let response = rect_ui.allocate_ui(rect_ui.available_size(), attribute);
+            let shape = rect_ui.painter().add(egui::Shape::Noop);
+            let response = response.response.union(response.inner);
+            self.add_attribute(id, kind, args, response, idx, shape);
+        }
+
         let node = &mut self.nodes.pool[idx];
-        let (title_info, outline_shape) = response.inner;
+
         if let Some((titlebar_shape, title_bar_content_rect)) = title_info {
             node.titlebar_shape.replace(titlebar_shape);
             node.title_bar_content_rect = title_bar_content_rect;
         }
+
         node.outline_shape.replace(outline_shape);
-        node.rect = response.response.rect.expand2(node.layout_style.padding);
-        if response.response.hovered() {
+
+        node.rect = response_rect.rect.expand2(node.layout_style.padding);
+
+        if response_rect.hovered() {
             self.node_indices_overlapping_with_mouse.push(idx);
         }
     }
@@ -1352,11 +1356,11 @@ impl StyleElement {
 #[derivative(Default)]
 pub struct IO {
     /// The Modfier that needs to pressed to pan the editor
-    #[derivative(Default(value = "Modifiers::None"))]
+    #[derivative(Default(value = "Modifiers::Alt"))]
     pub emulate_three_button_mouse: Modifiers,
 
     // The Modifier that needs to be pressed to detatch a link instead of creating a new one
-    #[derivative(Default(value = "Modifiers::None"))]
+    #[derivative(Default(value = "Modifiers::Crtl"))]
     pub link_detatch_with_modifier_click: Modifiers,
 
     // The mouse button that pans the editor. Should probably not be set to Primary.

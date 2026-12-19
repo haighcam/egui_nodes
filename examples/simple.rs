@@ -36,12 +36,15 @@ pub fn example_graph(ctx: &mut Context, links: &mut Vec<(usize, usize)>, ui: &mu
             |ui| ui.label("Output"),
         ),
         NodeConstructor::new(1, Default::default())
-            .with_origin([225.0, 150.0].into())
+            .with_origin([350.0, 250.0].into())
             .with_title(|ui| ui.label("Example Node B"))
             .with_static_attribute(3, |ui| ui.label("Can't Connect to Me"))
             .with_output_attribute(4, Default::default(), |ui| ui.label("Output"))
             .with_input_attribute(5, Default::default(), |ui| ui.label("Input")),
     ];
+
+    ctx.set_node_draggable(nodes[0].id(), true);
+    // ctx.set_node_draggable(nodes[1].id(), true);
 
     ctx.show(
         nodes,
